@@ -6,6 +6,7 @@ use App\Mail\MailToMe;
 use App\Models\EmailList;
 use App\Models\MessageList;
 use Illuminate\Contracts\Encryption\DecryptException;
+use App\Support\VerificationToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
@@ -180,6 +181,53 @@ class EmailListTest extends TestCase
         Mail::assertQueued(MailToMe::class, function (MailToMe $mail) {
             return $mail->mailData['email'] === 'pengirim@example.test';
         });
+    }
+
+    public function test_verification_accepts_url_safe_token(): void
+    {
+        Mail::fake();
+
+        $email = EmailList::create([
+            'name' => 'Pengirim',
+            'email' => 'pengirim@example.test',
+            'token' => 'token-asli',
+            'verified' => false,
+        ]);
+        $message = MessageList::create([
+            'email_from_id' => $email->id,
+            'email_to' => 'tujuan@example.test',
+            'subject' => 'Halo',
+            'message' => 'Isi pesan',
+        ]);
+
+        $encoded = VerificationToken::encode('token-asli');
+
+        $this->assertStringStartsWith(VerificationToken::PREFIX, $encoded);
+        $this->assertStringNotContainsString('/', $encoded);
+
+        $this->postJson('/api/email-list/'.$email->id.'/'.$encoded.'/'.$message->id)
+            ->assertOk()
+            ->assertJson(['message' => 'Verifikasi email berhasil']);
+
+        $email->refresh();
+        $this->assertTrue((bool) $email->verified);
+    }
+
+    public function test_verification_rejects_malformed_url_safe_token(): void
+    {
+        $email = EmailList::create([
+            'name' => 'Pengirim',
+            'email' => 'pengirim@example.test',
+            'token' => 'token-asli',
+            'verified' => false,
+        ]);
+
+        $this->postJson('/api/email-list/'.$email->id.'/v2.bukan-base64/1')
+            ->assertStatus(400)
+            ->assertJson(['message' => 'Token verifikasi tidak valid']);
+
+        $email->refresh();
+        $this->assertFalse((bool) $email->verified);
     }
 
     public function test_verification_with_wrong_token_keeps_email_state(): void

@@ -9,7 +9,7 @@ use App\Models\MessageList;
 use App\Models\EmailList;
 
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Crypt;
+use App\Support\VerificationToken;
 
 use Mail;
 use App\Mail\EmailVerification;
@@ -81,9 +81,17 @@ class MessageListController extends Controller
         ]);
         
         if($email&&$data){
+            $encodedToken=VerificationToken::encode($email->token);
+            $verificationUrl=rtrim(config('portfolio.frontend_url'),'/')
+                .'/verification/'.$email->id
+                .'/'.$encodedToken
+                .'/'.$data->id
+                .'?name='.urlencode($request->name);
+
             $mailData=[
                 "id"=>$email->id,
-                "token"=>Crypt::encryptString($email->token),
+                "token"=>$encodedToken,
+                "verificationUrl"=>$verificationUrl,
                 "name"=>$request->name,
                 'message'=>$data->message,
                 'subject'=>$data->subject,

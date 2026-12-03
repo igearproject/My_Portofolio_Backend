@@ -102,8 +102,32 @@ class MessageListTest extends TestCase
         ]);
 
         Mail::assertQueued(EmailVerification::class, function (EmailVerification $mail) {
-            return $mail->hasTo('pengunjung@example.test');
+            $url = $mail->mailData['verificationUrl'] ?? '';
+
+            return $mail->hasTo('pengunjung@example.test')
+                && str_starts_with($url, rtrim(config('portfolio.frontend_url'), '/').'/verification/')
+                && ! str_contains($url, 'verification-message')
+                && ! str_contains($mail->mailData['token'], '/');
         });
+    }
+
+    public function test_verification_email_uses_frontend_verification_link(): void
+    {
+        $frontend = rtrim(config('portfolio.frontend_url'), '/');
+        $mail = new EmailVerification([
+            'id' => 'email-id',
+            'token' => 'v2.token-aman',
+            'verificationUrl' => $frontend.'/verification/email-id/v2.token-aman/1?name=Test',
+            'name' => 'Test',
+            'subject' => 'Halo',
+            'message' => 'Isi',
+            'messageId' => 1,
+        ]);
+
+        $html = $mail->render();
+
+        $this->assertStringContainsString($frontend.'/verification/email-id/v2.token-aman/1', $html);
+        $this->assertStringNotContainsString('verification-message', $html);
     }
 
     public function test_sending_message_reuses_existing_email_record(): void

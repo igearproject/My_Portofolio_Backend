@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Pages;
 use App\Models\listComponent;
 use App\Support\ContentCache;
@@ -184,7 +186,16 @@ class PagesController extends Controller
             ],404);
         }
         
-        $data->delete();
+        // Delete child rows first: the list_components and comments tables
+        // have foreign keys to pages.id, so MySQL rejects deleting the page
+        // while those rows still exist.
+        DB::transaction(function () use ($data) {
+            DB::table('list_components')->where('page_id', $data->id)->delete();
+            if (Schema::hasTable('comments')) {
+                DB::table('comments')->where('page_id', $data->id)->delete();
+            }
+            $data->delete();
+        });
         
         return response([
             "message"=>'Page berhasil dihapus'

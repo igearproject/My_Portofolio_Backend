@@ -21,7 +21,7 @@ return [
 
     'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', env(
         'CORS_ALLOWED_ORIGINS',
-        'http://localhost:3000,http://127.0.0.1:3000,http://127.0.0.1:8000,https://gedearya.sipintek.com'
+        'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3005,http://127.0.0.1:3005,http://127.0.0.1:8000,https://gedearya.sipintek.com'
     ))))),
 
     'allowed_origins_patterns' => [

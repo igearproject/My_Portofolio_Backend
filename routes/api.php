@@ -33,6 +33,8 @@ Route::group(['middleware'=>['auth:sanctum']],function(){
         return auth()->user();
     });
     Route::post('auth/logout',[AuthController::class,'logout']);
+    Route::put('auth/profile',[AuthController::class,'updateProfile'])->middleware('throttle:10,1,profile-update');
+    Route::put('auth/password',[AuthController::class,'updatePassword'])->middleware('throttle:6,1,password-change');
     
     Route::get('pages',[PagesController::class,'getAll'])->middleware('AdminCheck');
     Route::post('pages',[PagesController::class,'add'])->middleware('AdminCheck');

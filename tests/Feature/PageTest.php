@@ -247,6 +247,33 @@ class PageTest extends TestCase
         $this->assertDatabaseMissing('pages', ['id' => $page->id]);
     }
 
+    public function test_admin_can_delete_page_with_components_and_comments(): void
+    {
+        $admin = $this->createAdmin();
+        $page = $this->createPage(['url' => 'hapus-dengan-anak']);
+        $component = $this->createComponent(['name' => 'hero']);
+        $this->attachComponent($page, $component);
+
+        $user = $this->createUser();
+        DB::table('comments')->insert([
+            'page_id' => $page->id,
+            'message' => 'Komentar',
+            'user_id' => $user->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withHeaders($this->apiHeaders($admin))
+            ->deleteJson('/api/pages/'.$page->id)
+            ->assertOk()
+            ->assertJson(['message' => 'Page berhasil dihapus']);
+
+        $this->assertDatabaseMissing('pages', ['id' => $page->id]);
+        $this->assertDatabaseMissing('list_components', ['page_id' => $page->id]);
+        $this->assertDatabaseMissing('comments', ['page_id' => $page->id]);
+        $this->assertDatabaseHas('components', ['id' => $component->id]);
+    }
+
     public function test_delete_page_returns_404_when_missing(): void
     {
         $admin = $this->createAdmin();

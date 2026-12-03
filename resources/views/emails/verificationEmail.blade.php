@@ -8,7 +8,7 @@
     <h1>Verify Your Email</h1>
     <p>Hi {{$mailData['name']}},</p>
     <br/>
-    <p>Our website (geearya.sipintek.com) needs to confirm that it was you who sent this message:</p>
+    <p>Our website ({{ parse_url(config('portfolio.frontend_url'), PHP_URL_HOST) ?: config('portfolio.frontend_url') }}) needs to confirm that it was you who sent this message:</p>
     <br/>
     <table width="100%">
         <tr>
@@ -27,7 +27,7 @@
 
     <p>Please confirm this email by opening the following verification link:</p>
     <br/>
-    <a href="https://gedearya.sipintek.com/verification-message/{{$mailData['id']}}/{{$mailData['token']}}/{{$mailData['messageId']}}?name={{$mailData['name']}}">
+    <a href="{{ $mailData['verificationUrl'] ?? rtrim(config('portfolio.frontend_url'), '/').'/verification/'.$mailData['id'].'/'.$mailData['token'].'/'.$mailData['messageId'].'?name='.urlencode($mailData['name']) }}">
         <button>Click to Confirm</button>
     </a>
     <br/>

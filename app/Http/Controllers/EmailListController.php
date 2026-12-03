@@ -9,7 +9,7 @@ use App\Models\MessageList;
 use Illuminate\Support\Str;
 
 use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Support\Facades\Crypt;
+use App\Support\VerificationToken;
 
 use Mail;
 use App\Mail\MailToMe;
@@ -122,8 +122,14 @@ class EmailListController extends Controller
         }
         $token='';
         try{
-            $token=Crypt::decryptString($encrypToken);
+            // Supports both the URL-safe v2 token and legacy encrypted tokens.
+            $token=VerificationToken::decode($encrypToken);
         }catch(DecryptException $e){
+            return response([
+                "message"=>"Token verifikasi tidak valid"
+            ],400);
+        }
+        if($token===null){
             return response([
                 "message"=>"Token verifikasi tidak valid"
             ],400);
