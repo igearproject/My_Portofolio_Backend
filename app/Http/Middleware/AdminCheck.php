@@ -12,8 +12,11 @@ class AdminCheck
     public function handle(Request $request, Closure $next)
     {
         $id=$request->user()->id;
-        $role=DB::table('roles')->where('user_id', $id)->first();
-        if($role && $role->name=="admin"){
+        $isAdmin=DB::table('roles')
+            ->where('user_id', $id)
+            ->where('name', 'admin')
+            ->exists();
+        if($isAdmin){
             return $next($request);
         }
         return response([

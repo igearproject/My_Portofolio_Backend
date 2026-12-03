@@ -69,7 +69,17 @@ class AuthController extends Controller
         }
         $user=Auth::user();
         $token=$user->createToken('auth_token')->plainTextToken;
-        $cookie=cookie('token-jwt',$token,60*24*7);
+        $cookie=cookie(
+            'token-jwt',
+            $token,
+            60*24*7,
+            '/',
+            null,
+            (bool) config('session.secure', false),
+            true,
+            false,
+            'lax'
+        );
         return response([
             "message"=>"Login success",
             "token"=>$token

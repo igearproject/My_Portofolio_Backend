@@ -20,7 +20,7 @@ class EmailList extends Model
     
     public function messageList()
     {
-        return $this->hasMany(MessageList::class, 'id', 'email_from_id');
+        return $this->hasMany(MessageList::class, 'email_from_id', 'id');
     }
     
 }

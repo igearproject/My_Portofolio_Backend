@@ -22,8 +22,8 @@ use App\Models\User;
 | is assigned the "api" middleware group. Enjoy building your API!
 |
 */
-Route::post('/auth/login',[AuthController::class,'login']);
-Route::post('/auth/register',[AuthController::class,'register']);
+Route::post('/auth/login',[AuthController::class,'login'])->middleware('throttle:5,1,auth-login');
+Route::post('/auth/register',[AuthController::class,'register'])->middleware('throttle:5,1,auth-register');
 
 Route::get('page/{url}',[PagesController::class,'showPage']);
 Route::get('pages-publish',[PagesController::class,'getAllPublish']);
@@ -72,6 +72,6 @@ Route::group(['middleware'=>['auth:sanctum']],function(){
 });
 
 
-Route::post('email-list/{id}/{encrypToken}/{messageId}',[EmailListController::class,'verification']);
+Route::post('email-list/{id}/{encrypToken}/{messageId}',[EmailListController::class,'verification'])->middleware('throttle:10,1,email-verify');
 
-Route::post('message-list',[MessageListController::class,'add']);
+Route::post('message-list',[MessageListController::class,'add'])->middleware('throttle:5,1,contact-message');

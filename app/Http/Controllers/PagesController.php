@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Pages;
 use App\Models\listComponent;
-use Carbon\Carbon;
+use App\Support\ContentCache;
 
 class PagesController extends Controller
 {
@@ -25,15 +25,21 @@ class PagesController extends Controller
         ],200);
     }
     public function getAllPublish(Request $request,Pages $pages){
-        $dateNow=Carbon::now()->format('Y-m-d H:i:s');
-        $data=$pages->where('publish',true)
-            ->where('publish_time','<',$dateNow)
-            ->whereNotIn('url',['home','login','register'])
-            ->latest('id')
-            ->paginate(20);
-        return response([
-            "data"=>$data
-        ],200);
+        $page=(int) $request->input('page',1);
+
+        $payload=ContentCache::remember('pages:publish:'.$page, function(){
+            $data=Pages::where('publish',true)
+                ->where('publish_time','<',now())
+                ->whereNotIn('url',['home','login','register'])
+                ->latest('id')
+                ->paginate(20);
+
+            return [
+                "data"=>$data->toArray()
+            ];
+        });
+
+        return response($payload,200);
     }
     public function add(Request $request){
         $validator=Validator::make($request->all(),[
@@ -98,24 +104,31 @@ class PagesController extends Controller
     }
     
     public function showPage($url){
-        $dateNow=Carbon::now()->format('Y-m-d H:i:s');
-        $data=Pages::where('url',$url)
-            ->where('publish',true)
-            ->where('publish_time','<',$dateNow)
-            ->first();
-        if(!$data){
+        $payload=ContentCache::remember('page:'.$url, function() use ($url){
+            $data=Pages::where('url',$url)
+                ->where('publish',true)
+                ->where('publish_time','<',now())
+                ->first();
+            if(!$data){
+                return null;
+            }
+            $components=listComponent::with('components')
+                ->where('page_id',$data->id)
+                ->orderBy('order_number','ASC')
+                ->get();
+            return [
+                "data"=>$data->toArray(),
+                "components"=>$components->toArray()
+            ];
+        });
+
+        if(!$payload){
             return response([
                 "message"=>'Page tidak ditemukan'
             ],404);
         }
-        $components=listComponent::with('components')
-            ->where('page_id',$data->id)
-            ->orderBy('order_number','ASC')
-            ->get();
-        return response([
-            "data"=>$data,
-            "components"=>$components
-        ],200);
+
+        return response($payload,200);
     }
     
     public function edit(Request $request,$id){
@@ -127,7 +140,7 @@ class PagesController extends Controller
             'publish'=>'bail|nullable|boolean',
             'publish_time'=>'bail|nullable|date_format:Y-m-d H:i:s',
             'show_comment'=>'bail|nullable|boolean',
-            'url'=>'bail|string|nullable|max:255',
+            'url'=>'bail|string|nullable|max:255|unique:pages,url,'.$id,
             
         ],[
             'required'=>':attribute belum diinputkan',
@@ -148,18 +161,10 @@ class PagesController extends Controller
                 "message"=>'Page tidak ditemukan'
             ],404);
         }
-        if($request->title){
-            $data->title=$request->title;
-            $data->type=$request->type;
-            $data->meta_keyword=$request->meta_keyword;
-            $data->meta_decryption=$request->meta_decryption;
-            $data->publish=$request->publish;
-            $data->publish_time=$request->publish_time;
-            $data->show_comment=$request->show_comment;
-            $data->url=$request->url;
-        }else{
-            $data->publish=$request->publish;
-            $data->publish_time=$request->publish_time;
+        foreach(['title','type','meta_keyword','meta_decryption','publish','publish_time','show_comment','url'] as $field){
+            if($request->exists($field)){
+                $data->{$field}=$request->input($field);
+            }
         }
         
         $data->save();

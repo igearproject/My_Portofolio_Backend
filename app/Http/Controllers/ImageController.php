@@ -15,14 +15,14 @@ class ImageController extends Controller
         $data;
         $searchtext=$request->input('search');
         if($searchtext){
-            $data=Component::where('name_file', 'LIKE','%'.$searchtext . '%')
+            $data=Image::where('name_file', 'LIKE','%'.$searchtext . '%')
                 ->latest('created_at')->paginate(20);
         }else{
             $data=Image::latest('created_at')->paginate(20);
         }
         return response([
             "data"=>$data,
-            "baseUrlImage"=>public_path('uploads')
+            "baseUrlImage"=>url('uploads')
         ],200);
     }
     
@@ -44,7 +44,11 @@ class ImageController extends Controller
         
         if ($file = $request->file('image')) {
             
-            $fileName = time().'_'.$request->file('image')->getClientOriginalName();  
+            // Only keep the base file name, strip path separators, and
+            // sanitize every character that is not safe for a URL/file name.
+            $originalName = basename($request->file('image')->getClientOriginalName());
+            $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $originalName);
+            $fileName = time().'_'.$safeName;
             $request->file('image')->move(public_path('uploads'), $fileName);
             
             // storage/app/uploads/file.png
@@ -61,7 +65,7 @@ class ImageController extends Controller
               
             return response([
                 "message" => "File successfully uploaded",
-                "file" => env('APP_URL').'uploads/'.$fileName
+                "file" => url('uploads/'.$fileName)
             ],200);
   
         }
@@ -69,7 +73,7 @@ class ImageController extends Controller
     }
     
     public function getOne($id){
-        $data=Image::where("id",$id)->get();
+        $data=Image::where("id",$id)->first();
         if(!$data){
             return response([
                 "message"=>'Image tidak ditemukan'
@@ -82,7 +86,7 @@ class ImageController extends Controller
     
     public function edit(Request $request,$id){
         $validator=Validator::make($request->all(),[
-            'name_file'=>'bail|nullable|string|max:255||unique:images,name_file',
+            'name_file'=>'bail|nullable|string|max:255|regex:/^[A-Za-z0-9._-]+$/|unique:images,name_file,'.$id,
             'alt_text'=>'bail|nullable|string|max:255',
             
         ],[

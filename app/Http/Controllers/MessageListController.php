@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Models\MessageList;
 use App\Models\EmailList;
 
@@ -41,7 +42,13 @@ class MessageListController extends Controller
         $validator=Validator::make($request->all(),[
             'email'=>'bail|required|email:filter|max:255',
             'name'=>'bail|required|string|max:255',
-            'email_to'=>'bail|required|string|max:255',
+            'email_to'=>[
+                'bail',
+                'required',
+                'email:filter',
+                'max:255',
+                Rule::in([config('portfolio.contact_email')]),
+            ],
             'subject'=>'bail|required|string|max:255',
             'message'=>'required|string|max:1000',
         ],[
@@ -97,7 +104,13 @@ class MessageListController extends Controller
     public function edit(Request $request, $id){
         $validator=Validator::make($request->all(),[
             'email_from_id'=>'bail|nullable|string|max:255',
-            'email_to'=>'bail|nullable|string|max:255',
+            'email_to'=>[
+                'bail',
+                'nullable',
+                'email:filter',
+                'max:255',
+                Rule::in([config('portfolio.contact_email')]),
+            ],
             'subject'=>'bail|nullable|string|max:255',
             'message'=>'nullable|string|max:1000',
         ],[
@@ -120,10 +133,10 @@ class MessageListController extends Controller
         }
         
         if($request->email_from_id){
-            $email=EmailList::where('id',$id)->first();
+            $email=EmailList::where('id',$request->email_from_id)->first();
             if(!$email){
                 return response([
-                    "message"=>"Pesan tidak ditemukan"
+                    "message"=>"Email pengirim tidak ditemukan"
                 ],404);
             }
             $data->email_from_id=$request->email_from_id;

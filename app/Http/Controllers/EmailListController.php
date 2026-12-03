@@ -125,11 +125,11 @@ class EmailListController extends Controller
             $token=Crypt::decryptString($encrypToken);
         }catch(DecryptException $e){
             return response([
-                "message"=>"Token Tidak dapat Digunakan =>".$e
+                "message"=>"Token verifikasi tidak valid"
             ],400);
         }
         $randomKey=Str::random(40);
-        if($data->token==$token){
+        if($data->token && hash_equals($data->token, $token)){
             if($request->input('name')){
                 $data->name=$request->input('name');
             }
@@ -159,11 +159,7 @@ class EmailListController extends Controller
             ],200);
         }
         
-        // $data->token=$randomKey;
-        $data->verified=false;
-        
-        $data->save();
-        
+        // A wrong token must not change the current verification state.
         return response([
             "message"=>"Link verifikasi salah",
         ],400);

@@ -18,8 +18,8 @@ class ListComponentsController extends Controller
     public function add(Request $request){
         $validator=Validator::make($request->all(),[
             'order_number'=>'bail|nullable|integer',
-            'page_id'=>'bail|required|string',
-            'component_id'=>'required|integer'
+            'page_id'=>'bail|required|string|exists:pages,id',
+            'component_id'=>'required|integer|exists:components,id'
             
         ],[
             'required'=>':attribute belum diinputkan',
@@ -64,8 +64,8 @@ class ListComponentsController extends Controller
     public function edit(Request $request,$id){
         $validator=Validator::make($request->all(),[
             'order_number'=>'bail|nullable|integer',
-            'page_id'=>'bail|nullable|string',
-            'component_id'=>'nullable|integer'
+            'page_id'=>'bail|nullable|string|exists:pages,id',
+            'component_id'=>'nullable|integer|exists:components,id'
             
         ],[
             'required'=>':attribute belum diinputkan',
@@ -84,19 +84,20 @@ class ListComponentsController extends Controller
                 "message"=>'List component tidak ditemukan'
             ],404);
         }
-        $data->name=$request->name;
-        $data->html=$request->html;
-        $data->data=$request->data;
-        $data->style=$request->style;
-        $data->script=$request->script;
-        $data->sample_image=$request->sample_image;
+        $data->order_number=$request->filled('order_number')?(int) $request->order_number:$data->order_number;
+        if($request->filled('page_id')){
+            $data->page_id=$request->page_id;
+        }
+        if($request->filled('component_id')){
+            $data->component_id=$request->component_id;
+        }
             
         $data->save();
         
         return response([
             "message"=>'List component berhasil diupdate',
             "data"=>$data
-        ],404);
+        ],200);
     }
     
     // listComponent change order number

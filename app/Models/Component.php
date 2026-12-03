@@ -26,6 +26,6 @@ class Component extends Model
     }
     public function listComponents()
     {
-        return $this->hasMany(listComponent::class,'id','component_id');
+        return $this->hasMany(listComponent::class,'component_id','id');
     }
 }

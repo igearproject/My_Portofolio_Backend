@@ -32,7 +32,9 @@ class ComponentsController extends Controller
             'data'=>'bail|nullable|string',
             'style'=>'bail|nullable|string',
             'script'=>'bail|nullable|string',
-            'sample_image'=>'bail|nullable|string'
+            'sample_image'=>'bail|nullable|string',
+            'page'=>'bail|nullable|uuid|exists:pages,id',
+            'order_number'=>'bail|nullable|integer|min:1'
             
         ],[
             'required'=>':attribute belum diinputkan',
